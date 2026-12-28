@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>印象冰淇淋</title>
+<style>
+:root {
+  --canvas: #f6f3ed;
+  --paper: #fffdf9;
+  --text: #262330;
+  --muted: #605b6a;
+  --line: #e6e0df;
+  --accent: #503e76;
+  --accent-hover: #3c2b62;
+  --accent-tint: #eee8fa;
+  --pill: #f2eee8;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-width: 280px;
+  min-height: 100vh;
+  color: var(--text);
+  background: radial-gradient(ellipse at top right, #eee8f7 0%, transparent 52%), var(--canvas);
+  font: 16px/1.65 "DM Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+[hidden] { display: none !important; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid #8564c0; outline-offset: 4px; }
+h1:focus, h2:focus { outline: none; }
+.frame { width: min(100% - 40px, 850px); margin-inline: auto; }
+.site-header {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid #ddd6e4;
+  font-size: .94rem;
+  font-weight: 750;
+  letter-spacing: .08em;
+}
+main { padding-block: clamp(26px, 7vh, 64px); }
+.panel {
+  max-width: 665px;
+  margin-inline: auto;
+  padding: clamp(23px, 5vw, 48px);
+  background: var(--paper);
+  border: 1px solid #ebe5e2;
+  border-radius: 24px;
+  box-shadow: 0 18px 60px #35274b0c;
+}
+.wide { max-width: 850px; }
+h1, h2, p { margin: 0; }
+h1, .hero-heading {
+  font-size: clamp(1.8rem, 5.7vw, 3rem);
+  font-weight: 800;
+  letter-spacing: -.045em;
+  line-height: 1.24;
+  overflow-wrap: anywhere;
+}
+h2 { font-size: clamp(1.28rem, 3.4vw, 1.72rem); line-height: 1.4; overflow-wrap: anywhere; }
+.intro { max-width: 39em; margin-top: 14px; color: var(--muted); }
+.setup-form { margin-top: 30px; }
+.names, .results-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: .88rem;
+  font-weight: 700;
+}
+.field input {
+  width: 100%;
+  min-height: 49px;
+  padding: 10px 13px;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid #dcd4df;
+  border-radius: 11px;
+}
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 24px; align-items: center; }
+.primary, .secondary, .text-button {
+  min-height: 46px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 9px 18px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-weight: 700;
+}
+.primary { color: #fff; background: var(--accent); }
+.primary:hover:not(:disabled) { background: var(--accent-hover); }
+.primary:disabled { color: #655d70; background: #e9e4ed; }
+.secondary { color: var(--accent); background: var(--paper); border-color: #dcd3e5; }
+.secondary:hover { background: #f5f0fb; }
+.text-button { padding-inline: 6px; color: var(--accent); background: transparent; }
+.text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.question-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 18px;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.question-meta strong { color: var(--text); font-weight: 750; overflow-wrap: anywhere; }
+.question-meta span { flex-shrink: 0; }
+.progress {
+  height: 5px;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin: 12px 0 23px;
+}
+.progress i { background: #e9e3ed; border-radius: 4px; }
+.progress .active { background: var(--accent); }
+.category { margin-bottom: 7px; color: var(--accent); font-size: .87rem; font-weight: 750; }
+.question-heading { font-size: clamp(1.35rem, 4vw, 1.95rem); }
+.hint { margin-top: 7px; min-height: 1.65em; color: var(--muted); font-size: .89rem; }
+.choices {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+  margin: 17px 0 0;
+  padding: 0;
+  border: 0;
+}
+.choice { position: relative; display: block; }
+.choice input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.choice-face {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: 27px 1fr;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: #fff;
+  transition: border-color .14s, background .14s;
+}
+.choice-key {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: #5e5669;
+  background: var(--pill);
+  font-size: .79rem;
+  font-weight: 760;
+  font-variant-numeric: tabular-nums;
+}
+.choice input:hover:not(:disabled) + .choice-face { border-color: #b1a0c8; }
+.choice input:checked + .choice-face { border-color: #795ba8; background: var(--accent-tint); }
+.choice input:checked + .choice-face .choice-key { color: white; background: var(--accent); }
+.choice input:focus-visible + .choice-face { outline: 3px solid #8564c0; outline-offset: 2px; }
+.choice input:disabled { cursor: default; }
+.choice input:disabled + .choice-face { color: #686273; background: #f4f2f1; }
+.choice input:disabled + .choice-face .choice-value { text-decoration: line-through; }
+.question-actions { justify-content: space-between; }
+.actions-start { display: flex; flex-wrap: wrap; gap: 6px; }
+.between .actions { margin-top: 30px; }
+.results-grid { margin-top: 23px; }
+.recipe-card {
+  min-width: 0;
+  padding: clamp(15px, 3vw, 23px);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: #fcfaf6;
+}
+.recipe-card:nth-child(2) { background: #f7f3fb; }
+.recipe-card h2 { font-size: clamp(1.06rem, 3vw, 1.37rem); }
+.recipe-card dl { margin: 13px 0 0; }
+.recipe-row { display: grid; grid-template-columns: minmax(5.8em, 1fr) 1fr; align-items: baseline; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.recipe-row dt { color: var(--muted); font-size: .86rem; }
+.recipe-row dd { margin: 0; overflow-wrap: anywhere; text-align: right; font-weight: 750; }
+.copy-status { color: var(--muted); font-size: .87rem; }
+.copy-field { width: 100%; height: 12em; margin-top: 15px; padding: 10px; color: var(--text); background: white; border: 1px solid var(--line); border-radius: 9px; font: inherit; }
+@media (max-width: 530px) {
+  .frame { width: calc(100% - 26px); }
+  .site-header { min-height: 58px; }
+  .panel { border-radius: 18px; }
+  .results-grid { grid-template-columns: 1fr; }
+  .question-actions > .primary { margin-left: auto; }
+}
+@media (max-width: 350px) {
+  .names { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header class="site-header frame">印象冰淇淋</header>
+<main class="frame">
+  <section class="panel" id="setup" aria-labelledby="setup-title">
+    <h1 id="setup-title" tabindex="-1">你眼中的对方<br>是什么味道？</h1>
+    <p class="intro">两个人用同一台设备轮流答题。每人随机抽 5 题，按自己眼中的对方作答，两份配方一起揭晓。</p>
+    <form class="setup-form" id="setup-form">
+      <div class="names">
+        <div class="field">
+          <label for="first-name">第一位</label>
+          <input id="first-name" maxlength="24" autocomplete="off" placeholder="可填昵称">
+        </div>
+        <div class="field">
+          <label for="second-name">第二位</label>
+          <input id="second-name" maxlength="24" autocomplete="off" placeholder="可填昵称">
+        </div>
+      </div>
+      <div class="actions"><button class="primary" type="submit">开始抽题</button></div>
+    </form>
+  </section>
+
+  <section class="panel" id="question" aria-labelledby="question-title" hidden>
+    <div class="question-meta"><strong id="question-person"></strong><span id="question-count"></span></div>
+    <div class="progress" id="progress" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="category" id="question-category"></p>
+    <h2 class="question-heading" id="question-title" tabindex="-1"></h2>
+    <p class="hint" id="question-hint"></p>
+    <form id="question-form">
+      <fieldset class="choices" id="choices" aria-labelledby="question-title" aria-describedby="question-hint"></fieldset>
+      <div class="actions question-actions">
+        <div class="actions-start">
+          <button class="text-button" id="previous" type="button">上一题</button>
+          <button class="text-button" id="change-exclusion" type="button">重选排除项</button>
+        </div>
+        <button class="primary" id="next" type="submit" disabled>下一题</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel between" id="handoff" aria-labelledby="handoff-title" hidden>
+    <h1 class="hero-heading" id="handoff-title" tabindex="-1"></h1>
+    <p class="intro" id="handoff-text"></p>
+    <div class="actions"><button class="primary" id="continue" type="button">我准备好了</button></div>
+  </section>
+
+  <section class="panel wide" id="results" aria-labelledby="results-title" hidden>
+    <h1 class="hero-heading" id="results-title" tabindex="-1">你们的印象冰淇淋</h1>
+    <div class="results-grid" id="recipe-cards"></div>
+    <div class="actions">
+      <button class="primary" id="copy" type="button">复制结果</button>
+      <button class="secondary" id="restart" type="button">再抽一轮</button>
+      <span class="copy-status" id="copy-status" role="status"></span>
+    </div>
+    <textarea class="copy-field" id="copy-field" readonly hidden aria-label="可复制的结果"></textarea>
+  </section>
+</main>
+<script type="application/json" id="question-bank">[[["如果 TA 自带一个小特效，会是什么？","口袋里炸出一把彩纸","一小片雪悄悄落下","桌上的灯慢慢变暖","窗边闪过一道柠檬黄的光"],["想到 TA 时，你脑海里会冒出哪个符号？","一枚跳出来的感叹号","一串轻轻拖长的省略号","一颗手画的小爱心","一个歪着头的问号"],["哪一声提示音最像 TA 留给你的印象？","玩具喇叭叭一声","软枕头扑一声","热水壶咕嘟两声","汽水开盖呲的一下"],["如果 TA 是一件商品，包装上哪句最贴切？","附赠一则没头没尾的笑话","适合低音量播放","拿在手里会慢慢变暖","开箱画面可能超出预期"],["你会用哪幅小插画代表你眼中的 TA？","一顶掉出彩纸的帽子","一朵快睡着的白云","一扇亮着灯的小窗","一只逆风飞的纸飞机"],["TA 在你记忆里的出场音量接近哪一格？","4 格，纸礼炮开场","1 格，几乎听不到的落雪","2 格，水壶轻响","3 格，汽水开盖"],["如果 TA 是一张贴纸，会长什么样？","一张笑歪了的脸","一团边缘化开的云","一颗软软的橘色太阳","一个藏在角落的金色问号"],["如果 TA 是一个信封，封口用的是什么？","一截花花绿绿的胶带","一小条半透明纸封","一滴蜂蜜色的火漆","写着「撕开有惊喜」的封条"],["哪句短评最像 TA 给你留下的印象？","笑点藏在很奇怪的地方","淡淡的，却一直留着","想起来就有点暖","有一小段完全猜不到"],["如果 TA 是一阵只有几秒的天气，会是哪一种？","下着太阳雨，滴滴答答","轻轻飘雪","傍晚暖了一下的太阳","雨停时很短的一道虹"],["如果 TA 是一枚书签，上面会印什么？","一则只有一行的冷笑话","一轮淡淡的月牙","一双橘色的手套","四个字，翻到背面"],["想到 TA 时，如果脑海里响起三秒音乐，最后一拍是什么？","一声滑稽的铜管","渐轻的钢琴余音","一声低低的木吉他","多出来的一声响指"],["如果 TA 给你留下的小印象是一根丝带，会是什么样？","一个歪得刚好的蝴蝶结","松松的一截雾白丝带","一条暖棕色缎带","一小截往外弹的黄色卷带"],["如果只能选一组颜色代表 TA 给你的印象，你会选哪组？","糖果粉混一点天蓝","像雾一样的白和灰","烤过面包的浅棕和橘","亮得有点酸的黄和绿"],["如果你对 TA 的印象是一张无字照片，哪张最贴近？","一张笑到拍糊的合照","一排安静的窗影","夜里还亮着的一扇门","倒过来才看得懂的照片"],["如果你对 TA 的印象是一部短片，片尾哪行字幕最合适？","刚才那声笑可以保留","片尾音乐慢慢变轻","适合留灯看完","请留意最后五秒"],["先划掉最不像 TA 的一条唱片短评，剩下哪条最贴切？","笑意藏在不太正经的地方","音量很轻，记得很久","放完以后还有点暖","以为结束了，又多一拍"],["如果想到 TA 时会出现一张兑换券，上面写什么？","兑换一次无理由大笑","兑换三分钟放空","兑换一份热乎乎的惦记","兑换一次意外发现"],["如果 TA 自带一份局部天气预报，会是哪一条？","局部有彩纸，浓度逐步上升","细雪，落地之前就化","晚些时候稍微回暖","短时闪光，建议睁大眼睛"],["回想 TA 给你留下的小印象，嘴里像还剩哪种感觉？","像咬碎糖霜，忍不住笑一下","像一口薄雾，轻轻的","回温之后还暖暖的","酸亮一下，还有点意犹未尽"]],[["如果 TA 刚出现时自带背景音，会是哪一段？","晴天里从窗外传来的笑声","风吹过树叶的沙沙声","游乐场刚开门的音乐","冰块碰到玻璃杯的叮当声"],["如果初见 TA 的体感有四个温度档，你会选多少度？","24°C，太阳刚照到窗边","18°C，初秋的清晨","38°C，扑面而来的夏天","4°C，刚从冰箱拿出来的汽水"],["凭直觉，什么形状最像初见时眼里的 TA？","一个圆","一个圆角方块","一颗向外炸开的星星","一道干脆的折线"],["如果 TA 的名字印在电影片头，会用哪种字？","圆润的手写字","细细的印刷字","占满海报的粗体字","像用尺子画的方角字"],["如果第一印象是一扇窗，窗外是什么？","光线很好的小街","一小片没什么人的树荫","正亮灯的游乐场","一片边界清楚的蓝天"],["如果 TA 初次出现时有一束光，会是哪一束？","斜着照进来的日光","透过薄窗帘的微光","舞台上突然亮起的追光","瓷砖上清清楚楚的一道反光"],["初见时，你会把 TA 放在哪一张配色卡上？","奶油黄和浅橙","雾灰和浅绿","莓红和亮粉","冷白和柠檬绿"],["如果 TA 第一眼是杯饮料，杯子里是什么？","一杯刚刚好的蜂蜜水","一杯淡淡的绿茶","一杯满到快溢出来的莓果汽水","一杯加了冰块的柚子苏打"],["如果初见印象是一个门铃，它听起来怎样？","明亮的一声叮咚","轻到要安静才能听见","连续蹦出三个音","短促清脆的一声叮"],["把初见的 TA 画成一条线，你会怎么起笔？","画一个宽宽的弧","淡淡地拉一条平线","画几笔大起大落的波形","利落地拐一个角"],["如果第一印象有自己的运动方式，哪种最像 TA？","舒展开来的缓慢转弯","贴着水面轻轻漂浮","落地后连着弹跳好几下","沿直线干脆地滑出去"],["你觉得初见 TA 那一幕像用哪种镜头拍的？","自然光下的近景","压低音量的静帧","广角大特写，颜色饱和","边缘锐利的清晰定格"],["如果 TA 给人的第一印象是一种纸，会是哪一种？","有点暖白的便笺纸","透光的薄描图纸","颜色特别实的海报纸","滑滑的冷白卡纸"],["如果名字旁只能画一颗图标，你第一反应是哪颗？","圆圆的小太阳","一片细细的叶子","一簇烟花","一个短短的闪电"],["第一眼看上去，TA 更像哪一种店门的颜色？","奶黄，像有太阳晒过","灰绿，跟旁边的树融在一起","莓红，隔着街就能看到","浅蓝，边框刷得干干净净"],["如果初见 TA 那一幕能调一下声音，你觉得它在什么状态？","房间里轻快的闲聊刚好听得清","很低，能听见衣料摩擦","热热闹闹占满整个房间","每个短音都清脆分明"],["划掉最不像 TA 的几何图案后，哪幅最接近你的第一印象？","几块圆形松松地聚在一起","小点稀疏地停在一角","很多星芒满满地散开","细线把画面切成几块"],["初见 TA 那一幕像哪种质地？","圆圆暖暖的釉面陶瓷","一块细磨过的哑光木片","亮晶晶的漆面","一块冷而清透的玻璃"],["如果第一眼的 TA 是一件小物件，哪件最像？","一枚奶黄色圆扣","一片薄薄的磨砂玻璃","一枚亮红色闪粉徽章","一支笔尖很利的自动铅笔"],["如果初见 TA 是一秒钟的短片，停在哪一格最像？","窗帘被太阳照亮的一格","叶影停在墙上的一格","彩球从画面中间炸开的一格","第一块冰碰到杯底的一格"]],[["如果熟悉后的 TA 是书包里的一件东西，会是什么？","一根每次伸手都找得到的充电线","一个每次摸进去都有新东西的口袋","一块长得像计算器的巧克力","一本贴了好多索引标签的笔记本"],["如果 TA 是一款游戏，熟了以后你最常碰到什么？","一个一直在那里、随时能回去的存档点","每天刷新的随机事件","玩到一半才发现游戏类型变了","一张越展开越大的地图"],["如果 TA 有一本说明书，熟悉以后它会变成什么样？","一张翻了很多遍、边角都软了的折页","隔几页就夹着意料之外的小纸条","封面看着很严肃，里面画满涂鸦","一本页边写满小字、还能慢慢读的手册"],["先排除最不像 TA 的贴纸，剩下哪张最适合贴在 TA 的熟人版上？","还是熟悉的味道","今日随机事件已开启","封面仅供参考","往下翻，还有内容"],["如果熟悉后的 TA 像一座小展馆，里面是什么？","一间年年开着的常设展厅","一间来一次换一次展品的快闪厅","一扇写着仓库、打开却是小影院的门","一条从展厅通往地下档案室的楼梯"],["如果把 TA 的熟人限定版做成饼干，会是什么样？","一直是同一个配方的老饼干","每包随机塞一块怪形状饼干","长得像甜饼干，入口却是咸的","掰开能看见一层层薄薄的夹心"],["熟了以后，哪种书店标签最像 TA？","常备书，随时有货","盲选书，拆开才知道","内容与封面图案可能有出入","附注很多，适合慢读"],["如果熟悉后的 TA 变成一扇能反复打开的门，会是哪扇？","每天开过去都是熟悉的街角","每次走出去都是一条随机小巷","看着是柜门，推开却是舞台","门后还有一段通往别处的楼梯"],["如果熟悉后的 TA 是一台随身收音机，会是哪款？","旋钮总停在熟悉的那个频段","一开机就随机切到某个电台","看起来很复古，开机却是电子舞曲","往下细调能听到几个藏得很深的频道"],["如果熟悉后的印象能变成一套彩铅，哪盒最像 TA？","最常用的几支色一直在原位","每次打开都多一支没见过的颜色","笔杆颜色与涂出来的颜色刚好相反","同一种颜色也分成很多深浅"],["如果熟悉后的 TA 是一份菜单，会长什么样？","天天都有的招牌菜","黑板上每天新写的今日限定","写的是汤，上来却能用勺切","从前菜翻到甜点还有好几页"],["如果熟悉后的 TA 是一瓶墨水，落在纸上会怎样？","每一笔都是认得出的深色","偶尔晕出一个没料到的形状","瓶里看着很深，写出来却是亮色","墨迹干透后还能看见几层底色"],["如果熟起来像看一部剧，哪种观看体验最熟悉？","每一集都能回到那个老地方","每集都有一点没料到的小插曲","开头以为是侦探剧，越看越像喜剧","支线慢慢添起来，配角也有故事"],["如果 TA 是一株你已经看了很久的植物，哪株最像？","每年差不多时候开花的老树","过一夜就冒出新芽的花盆","看着像仙人掌，却开很软的花","底下的根比地面的枝叶还复杂"],["选一句最像你给「熟悉后的 TA」写的图注。","回来看，还是那个地方","每次刷新都有新东西","原来画面另一半是这样","放大之后还能看见细节"],["如果把熟悉后的印象摊成布料，哪块最像？","结实耐磨的帆布","织到一半随机换色的布","正面素色、背面是花的双面布","近看才见到细细暗纹的提花布"],["如果 TA 是一只用了很久的收藏盒，里头会怎样？","每样东西总在熟悉的位置","每次开盒都多一件莫名其妙的小东西","盒盖写着纽扣，里面全是玩具恐龙","下面还有一层一层可以拉开的抽屉"],["如果把 TA 的熟人版做成一枚邮票，近看是什么？","一眼就认得出的老图案","每张角落都随机印了一种小动物","远看是古典头像，近看在做鬼脸","齿孔边上还藏着几行小小的字"],["如果熟悉后的 TA 是一张海报，你会注意哪里？","固定印在一角、永远认得出的标志","每次路过都会更换的小图","把海报倒过来才看见的另一幅画","看近一点才能读出的满版细字"],["熟悉以后，TA 的使用说明书大概有多厚？","1 页，一张好用的速查表","8 页，一叠能随机重排的卡片","24 页，正反都能读的小册子","100 页，附索引的厚手册"]],[["如果和 TA 待在一起的感觉能摆进房间，会是什么？","一盏刚好照到字上的阅读灯","一张可以随便窝进去的旧沙发","一扇打开就有风的窗","一张怎么靠都很稳的木桌"],["如果你们在一起时，心里会亮起一个按键，会是哪一个？","自动补全","静音","刷新","保存"],["哪一句最像你和 TA 相处时心里的小字？","说到一半，也有人懂","安静一会儿也舒服","好像可以换个角度看看","有 TA 在，我心里有底"],["如果这种感觉摸得到，会是什么手感？","一枚大小刚好贴合掌心的石子","晒过太阳的软棉布","指尖碰到的一捧凉水","一截握起来很牢的木扶手"],["如果和 TA 待一会儿以后，脑子里会多一样东西，会是什么？","一份刚好翻译出我意思的字幕","一段可以安心留空的时间","一张能从另一侧看的图","一个不用担心丢进度的存档"],["如果跟 TA 相处的感觉是一处可以停留的地方，会在哪儿？","有小灯照着桌面的阅读角","午后空着的大沙发","通风又看得远的天台","沿途一直亮着灯的站台"],["哪一种变化最像跟 TA 待在一起以后的感觉？","原本模糊的一句话变得清楚","肩膀松下来一点","事情突然多了一种看法","心里悬着的地方落到实处"],["如果和 TA 在一起的感受会变成一张便笺，你会读到什么？","我明白你指的是哪里","这一页可以慢一点","也可以往别处想想","你有地方可以回来"],["如果这份感觉是一种水声，你更熟悉哪一种？","一声刚好接上前一声的回音","偶尔轻拍岸边的静水","水流过石头时一下子开阔","一直在远处响着的潮水"],["如果相处时的感受有一个小小的开关，你最不想关掉什么？","原来这一句有人接得懂","可以安静地待着","视线可以再往外一点","身后还有个稳稳的地方"],["如果这份感觉藏在一台旧相机里，取景框会怎样？","焦点刚好对上最在意的地方","快门慢一点，画面不着急","镜头拉远，画面多出一大片","画面再晃，脚架也站得稳"],["如果你们的相处在书里会多一点东西，会是哪样？","有人在你划线的那句也画了圈","两页之间夹着一片安静的留白","折角处画着另一条阅读路线","有一根翻回哪里都找得到的书签"],["假如你们之间的感觉有一种页面设置，会是哪种？","把小字调到刚好看得见","把行距放宽一点","把窄页面改成横向","把内容设成自动备份"],["你会用哪一个画面保存跟 TA 待过之后的心情？","一行模糊的小字被灯照清楚","一张靠垫陷下去的印子","雨停之后一片干净的天空","一只杯子稳稳地放回桌面"],["如果有一天心里有点乱，想到 TA 时更像哪种声音？","广播里那句刚好听懂的话","一段没有对白的安静片尾","风从两扇窗之间穿过去","夜里定时响的钟声"],["如果这份感觉需要一小块空间，哪一格最合适？","能放下那句没说完的话","可以留着空着的一格","有一侧是敞开的格子","靠墙、有底板的一格"],["哪张无字明信片最像你和 TA 相处时的感受？","一本打开的书上有一处刚好被圈出","一只在靠垫上睡熟的猫","一扇朝海打开的窗","海边扎扎实实的石头堤岸"],["如果这份感觉会让一件衣服变得更好穿，它会多什么？","一个位置刚刚好、手一伸就碰到的口袋","一圈柔软的内衬","一个能透点风的袖口","一条一直系得住的腰带"],["如果跟 TA 待在一起像一页乐谱，哪处最像你的感受？","另一个声部刚好接上旋律","空两拍也舒服的休止","中途转到更开阔的调","一直稳稳托在底下的低音"],["如果这份感觉有一个落点，会落在哪儿？","落在刚好被看见的那个细节上","落在可以缓一口气的地方","落在视线能往远处走的地方","落在脚踩得实的地方"]],[["如果你们的相处是一种线条，会是什么？","自由起伏的波浪","交错咬合的网格","疏疏落落的点","两条并排的细线"],["如果你们的相处有一段节拍，会怎么响？","一会儿快，一会儿慢","两种拍子轮流接上","响两下，空一会儿，再响","两个声音用同一个速度往前"],["如果你们的相处是一种座位，会是哪一组？","一张晃来晃去的双人秋千","一张刚好能面对面的小方桌","长椅两头，中间还留着一大段空位","同一排朝着窗的两个座位"],["如果把你们画成一张小地图，上面会有什么？","一条随时可以拐弯的小路","几个刚好接得上的路口","散在各处、偶尔碰头的坐标","两条一直并排往前的路"],["如果两个人的节奏叠成花纹，会出现什么？","两股水纹一起荡开","两组线交叉织成格子","隔一段才落下一个印记","朝同一方向延伸的细条"],["你们的相处像哪一种双人游戏版面？","一张路线可以随便画的纸","两块拼起来刚刚合适的拼图","几个各自通关后才相遇的关卡","分成两道、一直并排的赛道"],["如果你们是同一页相册上的两张照片，会怎么摆？","斜一点也没关系，位置可以移动","一张的边缘刚好接着另一张","分开放，中间留好大一片空","端端正正并排贴着"],["如果把你们的距离画成两个小点，可以怎么连？","用一条随时能弯的线","用两条互相穿过的斜线","只在几个时刻点一下","各引出一条并排的直线"],["如果两个人的聊天节奏像一种标点组合，会是哪种？","一串高高低低的逗号","一个问号接一个回答的句号","几个隔得很开的省略号","两行匀匀整整的破折号"],["如果把你们放在同一块布上织，会织出什么？","有几道随着手势弯的线","你一根我一根交错","空一大段才绣一颗点","两道针脚整整齐齐并行"],["你们像两种什么声音在同一首歌里？","忽上忽下、一起晃的旋律","你响完我刚好接上的两声","一阵安静后，偶尔一起响","两条角色各异但始终并行的旋律"],["如果你们共用一本备忘录，里面的内容会怎么排？","想到哪里写到哪里，时不时串一行","一人的空格刚好被另一人补上","只在偶尔重合的日期记上一笔","一人一栏，两栏一直挨在一起"],["如果你们是两件摆在橱窗里的东西，怎么放最顺眼？","斜斜地靠在一起，隔天换个角度也行","转个方向，两个边角能嵌在一起","各占一头，中间留一段空","面朝同一边，肩并肩放着"],["如果你们的关系是一种双人交通方式，会是哪种？","一艘能顺流拐弯的小船","一辆要一前一后一起踩的双人单车","各坐一趟车，隔几站再会合","两辆同向、速度差不多的自行车"],["哪张取景图最像你们的相处？","两阵海浪在画面里自由起伏","两条小路从两侧接进同一个路口","夜景里相隔很久才亮一盏灯","两边的铁路一直延伸到远方"],["把你们的节奏装进一个通知条里，会出现哪句话？","路线可随时变更","另一边已接上","偶尔上线，碰头继续","并行中，进度各自保存"],["如果你们共用一张长桌，哪种版面最舒服？","东西能挪来挪去，空位也跟着变","两个人手边的东西刚好互补","平时各在一头，偶尔把东西放到中间","一人一边，同时各做各的"],["哪一种落在地面的影子最像你们待在一起？","两道被水面晃弯的影子","两道在中间交叠的影子","隔着几步才出现的两个光点","同方向伸开的两条影子"],["如果用留白比例来形容你们相处的节奏，你会选哪一档？","50%，时紧时松，遇上什么聊什么","25%，偶尔停一下，又能互相接上","75%，隔一段才碰面，碰面就能续上","0%，两条简单的节奏一直并行"],["如果两个人的默契能压成一枚章，会印出什么？","两道起伏相随的浅纹","扣在一起的两个菱形","一枚点隔一小段才再印一枚","两道并行、深浅各自不同的竖纹"]]]</script>
+<script>
+"use strict";
+
+const questionBank = JSON.parse(document.getElementById("question-bank").textContent);
+const stages = [
+  { prefix: "T", category: "顶部配料", result: "顶部配料", choices: ["彩色糖粉", "白糖粉", "焦糖酱", "柠檬酱"] },
+  { prefix: "U", category: "上层球 · 初见的气氛", result: "上层球", choices: ["香草", "抹茶", "草莓", "柚子"] },
+  { prefix: "M", category: "中层球 · 熟悉后的层次", result: "中层球", choices: ["黑芝麻", "百香果", "海盐焦糖", "榛子"] },
+  { prefix: "L", category: "下层球 · 相处时的感受", result: "下层球", choices: ["蜜桃", "牛奶", "薄荷", "黑巧克力"] },
+  { prefix: "C", category: "蛋筒纹理 · 相处的节奏", result: "蛋筒纹理", choices: ["波浪纹", "菱格纹", "点点纹", "平行纹"] }
+];
+const scaleOrder = { T06: [1, 2, 3, 0], U02: [3, 1, 0, 2], M20: [0, 1, 2, 3], C19: [3, 1, 0, 2] };
+const reverseQuestions = new Set(["T17", "U17", "M04"]);
+const defaultOrder = [0, 1, 2, 3];
+const get = id => document.getElementById(id);
+const screens = ["setup", "question", "handoff", "results"];
+
+let names = [];
+let rounds = [];
+let playerIndex = 0;
+let questionIndex = 0;
+let pickedOption = null;
+let resultText = "";
+
+function showScreen(screen, focusId) {
+  for (const id of screens) get(id).hidden = id !== screen;
+  window.scrollTo(0, 0);
+  get(focusId).focus({ preventScroll: true });
+}
+
+function drawRound() {
+  return questionBank.map((group, index) => {
+    const drawn = Math.floor(Math.random() * group.length);
+    const [prompt, ...options] = group[drawn];
+    const id = stages[index].prefix + String(drawn + 1).padStart(2, "0");
+    return { id, prompt, options, excluded: null, answer: null };
+  });
+}
+
+function showQuestion() {
+  const current = rounds[playerIndex][questionIndex];
+  const reverse = reverseQuestions.has(current.id);
+  const excludeFirst = reverse && current.excluded === null;
+  const order = scaleOrder[current.id] || defaultOrder;
+
+  pickedOption = current.answer;
+  get("question-person").textContent = names[playerIndex] + " 正在为 " + names[1 - playerIndex] + " 作答";
+  get("question-count").textContent = "第 " + (questionIndex + 1) + " / 5 题";
+  [...get("progress").children].forEach((part, index) => part.classList.toggle("active", index <= questionIndex));
+  get("question-category").textContent = stages[questionIndex].category;
+  get("question-title").textContent = current.prompt;
+
+  let hint = "选一个最贴近你直觉的答案。";
+  if (scaleOrder[current.id]) hint = "选一个最接近你的印象的档位。";
+  if (excludeFirst) hint = "先选一项最不像的，确认排除。";
+  if (reverse && !excludeFirst) hint = "从剩下的选项里，选一个最贴近的。";
+  get("question-hint").textContent = hint;
+
+  const choices = get("choices");
+  choices.replaceChildren();
+  for (const [position, index] of order.entries()) {
+    const label = document.createElement("label");
+    label.className = "choice";
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "option";
+    input.value = String(index);
+    input.checked = current.answer === index;
+    input.disabled = current.excluded === index;
+
+    const face = document.createElement("span");
+    face.className = "choice-face";
+    const letter = document.createElement("span");
+    letter.className = "choice-key";
+    letter.setAttribute("aria-hidden", "true");
+    letter.textContent = scaleOrder[current.id] ? String(position + 1) : "ABCD"[index];
+    const value = document.createElement("span");
+    value.className = "choice-value";
+    value.textContent = current.options[index] + (input.disabled ? "（已排除）" : "");
+
+    face.append(letter, value);
+    label.append(input, face);
+    choices.append(label);
+  }
+
+  get("previous").hidden = questionIndex === 0;
+  get("change-exclusion").hidden = !reverse || excludeFirst;
+  const next = get("next");
+  next.textContent = "下一题";
+  if (excludeFirst) {
+    next.textContent = "确认排除";
+  } else if (questionIndex === stages.length - 1) {
+    next.textContent = playerIndex === 0 ? "交给下一位" : "揭晓配方";
+  }
+  next.disabled = pickedOption === null;
+  showScreen("question", "question-title");
+}
+
+function showResults() {
+  get("recipe-cards").replaceChildren();
+  get("copy-status").textContent = "";
+  get("copy-field").hidden = true;
+  const textParts = ["印象冰淇淋"];
+  for (const [index, round] of rounds.entries()) {
+    const title = names[index] + " 眼中的 " + names[1 - index];
+    const card = document.createElement("article");
+    card.className = "recipe-card";
+    const heading = document.createElement("h2");
+    heading.textContent = title;
+    const description = document.createElement("dl");
+    const lines = [title];
+
+    for (const [stageIndex, stage] of stages.entries()) {
+      const ingredient = stage.choices[round[stageIndex].answer];
+      const row = document.createElement("div");
+      row.className = "recipe-row";
+      const label = document.createElement("dt");
+      label.textContent = stage.result;
+      const value = document.createElement("dd");
+      value.textContent = ingredient;
+      row.append(label, value);
+      description.append(row);
+      lines.push(stage.result + "  " + ingredient);
+    }
+    textParts.push(lines.join("\n"));
+    card.append(heading, description);
+    get("recipe-cards").append(card);
+  }
+  resultText = textParts.join("\n\n");
+  showScreen("results", "results-title");
+}
+
+get("setup-form").addEventListener("submit", event => {
+  event.preventDefault();
+  names = [get("first-name").value.trim() || "第一位", get("second-name").value.trim() || "第二位"];
+  rounds = [drawRound(), drawRound()];
+  playerIndex = 0;
+  questionIndex = 0;
+  showQuestion();
+});
+
+get("choices").addEventListener("change", event => {
+  if (event.target.name !== "option") return;
+  pickedOption = Number(event.target.value);
+  const current = rounds[playerIndex][questionIndex];
+  if (!reverseQuestions.has(current.id) || current.excluded !== null) current.answer = pickedOption;
+  get("next").disabled = false;
+});
+
+get("question-form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (pickedOption === null) return;
+  const current = rounds[playerIndex][questionIndex];
+  if (reverseQuestions.has(current.id) && current.excluded === null) {
+    current.excluded = pickedOption;
+    showQuestion();
+    return;
+  }
+
+  current.answer = pickedOption;
+  if (questionIndex < stages.length - 1) {
+    questionIndex += 1;
+    showQuestion();
+  } else if (playerIndex === 0) {
+    get("handoff-title").textContent = "接下来轮到 " + names[1];
+    get("handoff-text").textContent = names[0] + " 已经交卷。把设备交给 " + names[1] + "，接下来由 TA 为 " + names[0] + " 作答。";
+    showScreen("handoff", "handoff-title");
+  } else {
+    showResults();
+  }
+});
+
+get("previous").addEventListener("click", () => {
+  if (questionIndex === 0) return;
+  questionIndex -= 1;
+  showQuestion();
+});
+
+get("change-exclusion").addEventListener("click", () => {
+  const current = rounds[playerIndex][questionIndex];
+  current.excluded = null;
+  current.answer = null;
+  showQuestion();
+});
+
+get("continue").addEventListener("click", () => {
+  playerIndex = 1;
+  questionIndex = 0;
+  showQuestion();
+});
+
+get("copy").addEventListener("click", async () => {
+  const status = get("copy-status");
+  try {
+    await navigator.clipboard.writeText(resultText);
+    status.textContent = "已复制两份结果";
+    get("copy-field").hidden = true;
+  } catch {
+    const field = get("copy-field");
+    field.hidden = false;
+    field.value = resultText;
+    field.focus();
+    field.select();
+    status.textContent = "已选中结果文字，可以复制。";
+  }
+});
+
+get("restart").addEventListener("click", () => {
+  rounds = [];
+  resultText = "";
+  get("recipe-cards").replaceChildren();
+  get("copy-field").value = "";
+  showScreen("setup", "setup-title");
+});
+</script>
+</body>
+</html>
