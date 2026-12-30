@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fffaf7">
+<title>印象冰淇淋 · 性格联想问卷</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="brand">印象冰淇淋</div><button id="help" class="quiet">答题说明</button></header>
+<main>
+<section id="welcome">
+  <form id="entry">
+    <div class="kicker">性格联想问卷 · 15 题</div>
+    <h1>冰淇淋是什么<span>性格？</span></h1>
+    <p class="lead">口味、蛋筒纹理和小料各抽 5 题。<br>凭第一印象，每题选一个性格词。</p>
+    <label for="nick">你的昵称</label>
+    <div class="field"><input id="nick" required maxlength="24" autocomplete="off" placeholder="写个喜欢的名字" aria-describedby="notice"></div>
+    <button class="primary" id="start"><span>开始答题</span></button>
+    <p id="notice">昵称和答案仅供问卷发起人查看。</p>
+  </form>
+</section>
+<section id="quiz" hidden>
+  <div class="row status"><span id="stage"></span><b id="counter"></b></div>
+  <div class="prompt"><h2 id="subject" tabindex="-1" aria-describedby="question"></h2><p id="question">让你想到什么性格？</p></div>
+  <div id="options" role="group" aria-label="选择一个性格词"></div>
+  <div class="row nav"><button class="quiet" id="back"><span>上一题</span></button><button class="quiet" id="forward" hidden><span>下一题</span></button></div>
+</section>
+<section id="review" hidden>
+  <div class="row"><h2>核对答卷</h2><button id="rename" class="quiet"><span></span>修改昵称</button></div>
+  <div id="answers"></div>
+  <button class="primary" id="send">提交答卷</button>
+</section>
+<section id="thanks" hidden>
+  <h2>答卷已收到！</h2>
+  <p id="gratitude"></p>
+  <button class="quiet" id="again">换一位答题</button>
+</section>
+<p id="warning" role="alert" hidden></p>
+</main>
+<dialog id="info" aria-labelledby="info-title">
+  <div class="row"><h2 id="info-title">答题说明</h2><button class="quiet" id="close">关闭</button></div>
+  <p>从 45 种元素中随机抽出 15 种。冰淇淋口味、蛋筒纹理和顶部小料各 5 种。</p>
+  <p>每题从 10 个性格词中选一个。不同题目可以选同一个词，没有标准答案。</p>
+  <p>提交前可以修改答案。请使用昵称，无需填写真实姓名。</p>
+  <button id="reset" class="quiet" hidden>放弃本次答卷</button>
+</dialog>
+</body>
+</html>
